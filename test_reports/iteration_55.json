@@ -1,0 +1,26 @@
+{
+  "summary": "Read-only validation of NEW passbook Dr/Cr convention for Cash/Bank (Credit=Aaya, Debit=Gaya, +ve=Cr, -ve=Dr) with party ledgers staying Tally. All requested checks PASS: backend /ledgers/{id}/balance dr_cr (CASH IN HAND Cr, SBICC-M M TRD. Dr, AAKASH BARGARH Dr); Rokad register headers/columns/totals/balances (SBI 15 entries 2026-04-01..2027-03-31: receipts in Credit col, payments in Debit col, receipt reduces overdraft 2,86,16,472 Dr -> 2,84,54,872 Dr, totals Debit 1,97,04,382 / Credit 39,33,600, closing 4,43,87,254 Dr); summary bar labels; all-accounts table (Debit=kharch, Credit=jama, Cr/Dr suffix); Rokad T-format labels; Day Book (Print) 'Dr · overdraft' for SBI and Cr for CASH IN HAND; SBI ledger page (Ledger view, T-format legend/headers/equal grand totals 4,83,20,854, Statement DOS headers 'Debit (Gaya)/Credit (Aaya)', stmt-legend, party-t-statement 'AAYA / JAMA · CREDIT'); CASH IN HAND ledger Cr everywhere; party ledgers (PRADEEP BOTHRA receipts in Credit col & Dr balance 'PARTY OWES US (UDHAAR)'; GOVINDRAJ payments in Debit col; SATGURU purchase bills in Credit col, Cr 'WE OWE PARTY'; ANKIT KBJ Cr) with LEGEND_PARTY; Dashboard Cash&Bank card (positives Cr, SBI Dr); Rokad entry form LedgerBalanceHint (CASH Cr balance, SBI Dr overdrawn, AAKASH Dr lena hai, ANKIT Cr dena hai, live after-preview correct direction; form cancelled, nothing saved); Trial Balance / Opening Balance / Journal load with standard Debit/Credit and no Aaya/Gaya.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Cash/Bank ledger Statement (Print)", "issues": ["DOS statement for a bank/cash account still shows 'PARTY : SBICC-M M TRD.' and signature 'PARTY SIGNATURE' – cosmetic, could read 'A/C :' for cash/bank"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_passbook_drcr_v55.py", "/app/test_reports/pytest/pytest_v55.xml"],
+  "action_items": [
+    "Optional: PartyLedger.jsx line ~150 comment is stale ('cash/bank: Dr = paisa haath me, Cr (overdrawn) = red') – update to passbook rule",
+    "Optional: unify cash detection – backend balance uses regex /cash|bank/i on group_name, LedgerBalanceHint uses /cash|bank/i, PartyLedger uses /CASH\\s*&\\s*BANK/ – a party group like 'BANK CHARGES' or 'CASH SALE' would be labelled passbook-style by the API/hint but Tally-style on the ledger page"
+  ],
+  "critical_code_review_comments": [
+    "Inconsistent isCash detection across server.py (/ledgers/{id}/balance), LedgerBalanceHint.jsx and PartyLedger.jsx (see action item) – low risk with current data.",
+    "Bank statement print reuses party wording ('PARTY :', 'PARTY SIGNATURE')."
+  ],
+  "updated_files": ["/app/backend/tests/test_passbook_drcr_v55.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None. Read-only run; Nayi Entry modal opened and cancelled without saving.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Passbook convention for cash/bank validated (supersedes iteration_54 Tally convention for cash/bank). IDs: CASH IN HAND 3811380b..., SBICC-M M TRD. 5cc51379... (15 entries Apr-May 2026, overdrawn 4,43,87,254 Dr), parties with entries: PRADEEP BOTHRA DALAL(GUD) 8924569e..., GUD GOVINDRAJ ba41cf00..., D.TARAI SATGURU febea5c7... (purchase bills, Cr), ANKIT KBJ f0e0cb02... (Cr, no entries). ANIL KBJ has 0 entries. Rokad T sides testids are rokad-tside-jama/kharch; ledger T sides ledger-tside-left/right. A TEST_E2E rokad entry (₹1,234 jama, 2026-05-23, CASH IN HAND) exists from an earlier run."
+}

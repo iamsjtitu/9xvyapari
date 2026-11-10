@@ -585,7 +585,7 @@ async def ledger_balance(lid: str, as_on: Optional[str] = None, current=Depends(
         bal = await _compute_account_balance(lid, float(p.get("opening_balance") or 0), as_on)
         kind = "account"
     # dr_cr follows frontend lib/drcr.js: party +ve = Dr (lena) · cash/bank (passbook) +ve = Cr (paisa hai), -ve = Dr (overdraft)
-    is_cash = kind == "account" or bool(re.search(r"cash|bank", p.get("group_name") or "", re.I))
+    is_cash = kind == "account" or bool(re.search(r"cash\s*&\s*bank", p.get("group_name") or "", re.I))   # same rule as PartyLedger.jsx
     pos, neg = ("Cr", "Dr") if is_cash else ("Dr", "Cr")
     return {"id": lid, "name": p.get("name", ""), "code": p.get("code"), "kind": kind, "group_name": p.get("group_name", ""),
             "balance": round(bal, 2), "dr_cr": pos if bal > 0 else neg if bal < 0 else "", "as_on": as_on}

@@ -58,7 +58,7 @@ export const PartyTStatement = ({ firmName, party, rows, opening, closing, isCas
         <span data-testid="party-t-legend">{isCash ? LEGEND_CASH : LEGEND_PARTY}{t.leftMemo + t.rightMemo > 0 ? " · Byaj lines = sirf jaankari, mool me nahi" : ""}</span><span>E.&amp;O.E.</span>
         <span>Printed {new Date().toLocaleString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })} · {BRAND.app} {appVersionLabel()}</span>
       </div>
-      <div className="dos-sign"><div>Checked By</div><div>Party Signature</div><div>For {firmName || BRAND.app}</div></div>
+      <div className="dos-sign"><div>Checked By</div><div>{isCash ? "Cashier / Accountant" : "Party Signature"}</div><div>For {firmName || BRAND.app}</div></div>
     </div>
   );
 };

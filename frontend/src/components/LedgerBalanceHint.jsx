@@ -22,7 +22,7 @@ export const LedgerBalanceHint = ({ ledgerId, delta = 0, className = "", compact
   if (!ledgerId || !info) return null;
   if (info.loading) return <div className={`text-[11px] text-muted2 font-mono-data ${className}`} data-testid={testId}>Balance…</div>;
   const bal = info.balance || 0;
-  const isParty = info.kind === "party" && !/cash|bank/i.test(info.group_name || "");
+  const isParty = info.kind === "party" && !/CASH\s*&\s*BANK/i.test(info.group_name || "");   // same rule as PartyLedger
   const dc = (b) => drcr(b, !isParty);   // cash/bank: +ve → Cr (paisa hai) · party: +ve → Dr (lena)
   // party: lena (+) red / dena (−) green · cash-bank: paisa hai (+) ink / overdrawn (−) red
   const colorOf = (b) => (isParty ? (b > 0 ? "#B71C1C" : b < 0 ? "#1B5E20" : "#595959") : (b < 0 ? "#B71C1C" : "#1A1A1A"));

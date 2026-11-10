@@ -20,7 +20,7 @@ export const PartyStatement = ({ firmName, party, rows, opening, closing, dateFr
       </div>
       <div className="flex justify-between mt-2 uppercase">
         <div>
-          Party : <b>{party.name}</b>{party.code ? ` (Code ${party.code})` : ""}
+          {isCash ? "A/C" : "Party"} : <b>{party.name}</b>{party.code ? ` (Code ${party.code})` : ""}
           {party.place ? ` · ${party.place}` : ""}
         </div>
         <div>Period : <b>{period}</b></div>
@@ -78,7 +78,7 @@ export const PartyStatement = ({ firmName, party, rows, opening, closing, dateFr
         <span>E.&amp;O.E.</span>
         <span>Printed {new Date().toLocaleString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })} · {BRAND.app} {appVersionLabel()}</span>
       </div>
-      <div className="dos-sign"><div>Checked By</div><div>Party Signature</div><div>For {firmName || BRAND.app}</div></div>
+      <div className="dos-sign"><div>Checked By</div><div>{isCash ? "Cashier / Accountant" : "Party Signature"}</div><div>For {firmName || BRAND.app}</div></div>
     </div>
   );
 };

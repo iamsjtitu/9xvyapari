@@ -147,7 +147,7 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
     { l: "FY End", d: settings?.fy_end, tid: "ledger-quick-fyend" },
   ].filter((q) => q.d);
   const balColor = isAccount
-    ? (party.balance < 0 ? "#B71C1C" : party.balance > 0 ? "#1A1A1A" : "#595959")  // cash/bank: Dr = paisa haath me, Cr (overdrawn) = red
+    ? (party.balance < 0 ? "#B71C1C" : party.balance > 0 ? "#1A1A1A" : "#595959")  // cash/bank (passbook): Cr = paisa haath me, Dr (overdrawn) = red
     : (party.balance > 0 ? "#B71C1C" : party.balance < 0 ? "#1B5E20" : "#595959");
   const periodText = dateFrom ? `${fmtDate(dateFrom)} → ${fmtDate(asOn)}` : `upto ${fmtDate(asOn)}`;
   const layout = layoutPick || localStorage.getItem(LAYOUT_KEY) || "t";
