@@ -50,7 +50,7 @@ export const CashBankBalances = () => {
                   </div>
                 </div>
                 <div className="font-mono-data text-lg font-medium whitespace-nowrap" style={{ color: neg ? "#B71C1C" : "#1B5E20" }} data-testid={`cash-bank-balance-${r.id}`}>
-                  ₹ {inr(Math.abs(r.closing))} <span className="text-xs">{drcr(r.closing)}</span>
+                  ₹ {inr(Math.abs(r.closing))} <span className="text-xs">{drcr(r.closing, true)}</span>
                 </div>
               </Link>
             );
@@ -58,7 +58,7 @@ export const CashBankBalances = () => {
           <div className="flex items-center justify-between px-5 py-3 bg-parchment/60 font-semibold" data-testid="cash-bank-total">
             <div className="section-title">Kul Cash + Bank</div>
             <div className="font-mono-data text-lg" style={{ color: (data.total?.closing || 0) < 0 ? "#B71C1C" : "#1A1A1A" }}>
-              ₹ {inr(Math.abs(data.total?.closing || 0))} <span className="text-xs">{drcr(data.total?.closing || 0)}</span>
+              ₹ {inr(Math.abs(data.total?.closing || 0))} <span className="text-xs">{drcr(data.total?.closing || 0, true)}</span>
             </div>
           </div>
         </div>

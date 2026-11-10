@@ -5,7 +5,7 @@ import { splitT } from "@/components/PartyTFormat";
 
 const fmtDate = (iso) => (iso ? iso.split("-").reverse().join("-") : "");
 
-const Side = ({ side, t, title, asOn, dateFrom, moolLabel }) => {
+const Side = ({ side, t, title, asOn, dateFrom, moolLabel, isCash }) => {
   const list = t[side];
   const memo = side === "left" ? t.leftMemo : t.rightMemo;
   const mool = side === "left" ? t.leftMool : t.rightMool;
@@ -28,7 +28,7 @@ const Side = ({ side, t, title, asOn, dateFrom, moolLabel }) => {
       <div className="dos-stmt-row db-row db-bold db-daytotal"><span className="dt"></span><span className="pt">{moolLabel} ({list.filter((r) => !r.memo).length})</span><span className="vt"></span><span className="rf"></span><span className="iv"></span><span className="am">{inr(mool)}</span></div>
       {memo > 0 && <div className="dos-stmt-row db-row db-bold"><span className="dt"></span><span className="pt">TOTAL BYAJ ({list.filter((r) => r.memo).length}) · mool me nahi</span><span className="vt"></span><span className="rf"></span><span className="iv"></span><span className="am">{inr(memo)}</span></div>}
       {t.cf.side === side && (
-        <div className="dos-stmt-row db-row db-bold db-closing"><span className="dt">{fmtDate(asOn)}</span><span className="pt">CLOSING BALANCE C/F · {drcr(t.cf.negative ? -t.cf.amount : t.cf.amount)}</span><span className="vt"></span><span className="rf"></span><span className="iv"></span><span className="am">{inr(t.cf.amount)}</span></div>
+        <div className="dos-stmt-row db-row db-bold db-closing"><span className="dt">{fmtDate(asOn)}</span><span className="pt">CLOSING BALANCE C/F · {drcr(t.cf.negative ? -t.cf.amount : t.cf.amount, isCash)}</span><span className="vt"></span><span className="rf"></span><span className="iv"></span><span className="am">{inr(t.cf.amount)}</span></div>
       )}
       <div className="dos-stmt-row db-row dos-total"><span className="dt"></span><span className="pt">TOTAL</span><span className="vt"></span><span className="rf"></span><span className="iv"></span><span className="am">{inr(side === "left" ? t.grandLeft : t.grandRight)}</span></div>
     </div>
@@ -47,12 +47,12 @@ export const PartyTStatement = ({ firmName, party, rows, opening, closing, isCas
         <div className="uppercase">Ledger (T-Format) · Period {period}{party.remark ? ` · ${party.remark}` : ""}</div>
       </div>
       <div className="db-t mt-2">
-        <Side side="left" t={t} asOn={asOn} dateFrom={dateFrom} moolLabel="TOTAL JAMA (MOOL)" title={isCash ? "Aaya / Jama" : "Jama — party ne diya / byaj"} />
-        <Side side="right" t={t} asOn={asOn} dateFrom={dateFrom} moolLabel="TOTAL KHARCH (MOOL)" title={isCash ? "Gaya / Kharch" : "Kharch — party ko diya"} />
+        <Side side="left" t={t} asOn={asOn} dateFrom={dateFrom} isCash={isCash} moolLabel="TOTAL JAMA (MOOL)" title={isCash ? "Aaya / Jama · Credit" : "Jama — party ne diya / byaj · Credit"} />
+        <Side side="right" t={t} asOn={asOn} dateFrom={dateFrom} isCash={isCash} moolLabel="TOTAL KHARCH (MOOL)" title={isCash ? "Gaya / Kharch · Debit" : "Kharch — party ko diya · Debit"} />
       </div>
       <div className="dos-grand flex justify-between" data-testid="party-t-closing">
         <span>CLOSING BALANCE AS ON {fmtDate(asOn)}</span>
-        <span>{inr(Math.abs(closing))} {drcr(closing)} · {isCash ? (closing >= 0 ? "BALANCE" : "OVERDRAWN") : closing > 0 ? "PARTY OWES US (LENA)" : closing < 0 ? "WE OWE PARTY (DENA)" : "SETTLED"}</span>
+        <span>{inr(Math.abs(closing))} {drcr(closing, isCash)} · {isCash ? (closing >= 0 ? "BALANCE" : "OVERDRAWN") : closing > 0 ? "PARTY OWES US (LENA)" : closing < 0 ? "WE OWE PARTY (DENA)" : "SETTLED"}</span>
       </div>
       <div className="flex justify-between mt-3 text-[10px] uppercase">
         <span data-testid="party-t-legend">{isCash ? LEGEND_CASH : LEGEND_PARTY}{t.leftMemo + t.rightMemo > 0 ? " · Byaj lines = sirf jaankari, mool me nahi" : ""}</span><span>E.&amp;O.E.</span>

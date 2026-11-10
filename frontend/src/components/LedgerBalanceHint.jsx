@@ -23,6 +23,7 @@ export const LedgerBalanceHint = ({ ledgerId, delta = 0, className = "", compact
   if (info.loading) return <div className={`text-[11px] text-muted2 font-mono-data ${className}`} data-testid={testId}>Balance…</div>;
   const bal = info.balance || 0;
   const isParty = info.kind === "party" && !/cash|bank/i.test(info.group_name || "");
+  const dc = (b) => drcr(b, !isParty);   // cash/bank: +ve → Cr (paisa hai) · party: +ve → Dr (lena)
   // party: lena (+) red / dena (−) green · cash-bank: paisa hai (+) ink / overdrawn (−) red
   const colorOf = (b) => (isParty ? (b > 0 ? "#B71C1C" : b < 0 ? "#1B5E20" : "#595959") : (b < 0 ? "#B71C1C" : "#1A1A1A"));
   const meaningOf = (b) => (isParty ? (b > 0 ? "lena hai" : b < 0 ? "dena hai" : "settled") : (b >= 0 ? "balance" : "overdrawn"));
@@ -34,7 +35,7 @@ export const LedgerBalanceHint = ({ ledgerId, delta = 0, className = "", compact
       <Scales size={12} color={colorOf(bal)} weight="bold" />
       {!compact && <span className="text-muted2">Abhi ka balance:</span>}
       <span className="font-semibold" style={{ color: colorOf(bal) }} data-testid={`${testId}-amount`}>
-        ₹ {inr(Math.abs(bal))} {drcr(bal)}
+        ₹ {inr(Math.abs(bal))} {dc(bal)}
       </span>
       <span className="text-muted2">({meaningOf(bal)})</span>
       {live && (
@@ -43,7 +44,7 @@ export const LedgerBalanceHint = ({ ledgerId, delta = 0, className = "", compact
           <span className="text-muted2">{compact ? "" : "is entry ke baad:"}</span>
           <span className="font-semibold px-1 rounded-sm bg-[#FFF8E1] border border-[#F0C674]" style={{ color: colorOf(after) }}
             title="Is amount ke baad ka balance (live)" data-testid={`${testId}-after`}>
-            ₹ {inr(Math.abs(after))} {drcr(after)}
+            ₹ {inr(Math.abs(after))} {dc(after)}
           </span>
           <span className="text-muted2">({meaningOf(after)})</span>
         </>

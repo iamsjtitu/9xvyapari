@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { confirmBox } from "@/components/ConfirmHost";
 import { useParams, Link, useSearchParams, useOutletContext } from "react-router-dom";
 import api, { inr, todayISO, formatApiErrorDetail } from "@/lib/api";
-import { drcr, COL_DEBIT, COL_CREDIT } from "@/lib/drcr";
+import { drcr, COL_DEBIT, COL_CREDIT, passbookRows } from "@/lib/drcr";
 import { ArrowLeft, Receipt, Notebook, BookOpen, BookOpenText, Wallet, Printer, CheckCircle, PencilSimple, Trash, NotePencil } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { ExportBar } from "@/components/ExportBar";
@@ -23,9 +23,8 @@ const KIND_ICON = {
   rokad: <Notebook size={14} color="#595959" />,
 };
 
-// Build chronological ledger rows — STANDARD (Tally) columns (see lib/drcr.js):
-//   debit  = party KO diya / cash a/c me paisa AAYA → balance badhta hai
-//   credit = party NE diya / cash a/c se paisa GAYA → balance ghatta hai
+// Build chronological ledger rows — debit = balance badhta (party KO diya / cash a/c me paisa AAYA), credit = balance ghatta.
+// Display follows lib/drcr.js: party → as is (Credit = party ne diya); cash/bank → columns swapped (Credit = aaya, Debit = gaya).
 function buildRows({ bills, rokad, cash_rokad = [], journal = [], dos_journal = [], memo_rokad = [] }) {
   const rows = [];
   // Memo rows: income/expense Rokad (eg. INTEREST RECEIVED) tagged with this party as reference — shown for information,
@@ -133,13 +132,15 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
   const opening = data.opening ?? (party.opening_balance || 0);
   const rows = buildRows(data);
   let running = opening;
-  const enriched = rows.map((r) => { running = running + r.debit - r.credit; return { ...r, balance: running }; });   // standard: debit badhata hai
+  // running balance from the raw rows (debit badhata hai); cash/bank → columns swapped for display (Credit = aaya, Debit = gaya)
+  const enriched = passbookRows(rows.map((r) => { running = running + r.debit - r.credit; return { ...r, balance: running }; }), isAccount);
   // memo rows (byaj etc.) — informational totals, never part of the balance
   const memoCr = enriched.filter((r) => r.memo?.side === "credit").reduce((s, r) => s + r.memo.amount, 0);
   const memoDr = enriched.filter((r) => r.memo?.side === "debit").reduce((s, r) => s + r.memo.amount, 0);
   const memoTotal = memoCr + memoDr;
-  // column colours: money OUT red, money IN green — party: debit = diya (out) · cash a/c: debit = aaya (in)
-  const clsDr = isAccount ? "amount-jama" : "amount-kharch", clsCr = isAccount ? "amount-kharch" : "amount-jama";
+  // column colours: Debit = paisa gaya (red) · Credit = paisa aaya (green) — same rule for party and cash/bank
+  const clsDr = "amount-kharch", clsCr = "amount-jama";
+  const dc = (n) => drcr(n, isAccount);
   const quick = [
     { l: "Aaj", d: todayISO(), tid: "ledger-quick-today" },
     { l: "FY Start", d: settings?.fy_start, tid: "ledger-quick-fystart" },
@@ -186,7 +187,7 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
             title={`Ledger · ${party.name}${party.group_name ? ` (${party.group_name})` : ""} · ${periodText}`}
             sheets={[{
               name: `Ledger of ${party.name}`,
-              subtitle: `Opening ₹${inr(Math.abs(opening))} ${drcr(opening)} → Closing ₹${inr(Math.abs(party.balance))} ${drcr(party.balance)} · ${enriched.length} entries`,
+              subtitle: `Opening ₹${inr(Math.abs(opening))} ${dc(opening)} → Closing ₹${inr(Math.abs(party.balance))} ${dc(party.balance)} · ${enriched.length} entries`,
               columns: [
                 { key: "date", label: "Date", width: 12 },
                 { key: "vno", label: "V.No. / Ref", width: 11 },
@@ -200,10 +201,10 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
                 ...(memoTotal ? [{ key: "memo_dr", label: "Byaj Debit", width: 16, num: true }, { key: "memo_cr", label: "Byaj Credit", width: 16, num: true }] : []),
               ],
               rows: [
-                { date: dateFrom || "", vno: "", label: `OPENING BALANCE${dateFrom ? " (B/F)" : ""}`, debit: "", credit: "", balance_abs: Math.abs(opening), drcr: drcr(opening), _style: "opening" },
-                ...enriched.map((r) => ({ ...r, debit: r.debit || "", credit: r.credit || "", balance_abs: Math.abs(r.balance), drcr: drcr(r.balance),
+                { date: dateFrom || "", vno: "", label: `OPENING BALANCE${dateFrom ? " (B/F)" : ""}`, debit: "", credit: "", balance_abs: Math.abs(opening), drcr: dc(opening), _style: "opening" },
+                ...enriched.map((r) => ({ ...r, debit: r.debit || "", credit: r.credit || "", balance_abs: Math.abs(r.balance), drcr: dc(r.balance),
                   memo_dr: r.memo?.side === "debit" ? r.memo.amount : "", memo_cr: r.memo?.side === "credit" ? r.memo.amount : "" })),
-                { date: asOn, vno: "", label: `CLOSING BALANCE AS ON ${fmtDate(asOn)}`, debit: "", credit: "", balance_abs: Math.abs(party.balance), drcr: drcr(party.balance), _style: "closing" },
+                { date: asOn, vno: "", label: `CLOSING BALANCE AS ON ${fmtDate(asOn)}`, debit: "", credit: "", balance_abs: Math.abs(party.balance), drcr: dc(party.balance), _style: "closing" },
               ],
               rowStyle: (r) => r._style || null,
             }]} />
@@ -241,7 +242,7 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
           <div className="text-right">
             <div className="section-title">Closing as on {fmtDate(asOn)}</div>
             <div className="font-mono-data text-3xl font-medium mt-1" style={{ color: balColor }} data-testid="party-balance">
-              ₹ {inr(Math.abs(party.balance))} <span className="text-base">{drcr(party.balance)}</span>
+              ₹ {inr(Math.abs(party.balance))} <span className="text-base">{dc(party.balance)}</span>
             </div>
             <div className="text-[11px] uppercase tracking-wider text-muted2 mt-1">
               {isAccount || cash_rokad.length > 0
@@ -257,7 +258,7 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
           <div className="flex items-center justify-between flex-wrap gap-2 px-1">
             <div className="section-title">Transaction History ({periodText}) · T-Format</div>
             <div className="flex items-center gap-3 text-xs text-muted2 font-mono-data">
-              <span data-testid="ledger-opening">Opening{dateFrom ? ` (${fmtDate(dateFrom)} se pehle)` : ""}: ₹ {inr(Math.abs(opening))} {drcr(opening)}</span>
+              <span data-testid="ledger-opening">Opening{dateFrom ? ` (${fmtDate(dateFrom)} se pehle)` : ""}: ₹ {inr(Math.abs(opening))} {dc(opening)}</span>
               <span>·</span>
               <span data-testid="ledger-entry-count">{enriched.length} entries</span>
             </div>
@@ -269,7 +270,7 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
         <div className="px-4 py-3 border-b border-khaki flex items-center justify-between flex-wrap gap-2">
           <div className="section-title">Transaction History ({periodText})</div>
           <div className="flex items-center gap-3 text-xs text-muted2 font-mono-data">
-            <span data-testid="ledger-opening">Opening{dateFrom ? ` (${fmtDate(dateFrom)} se pehle)` : ""}: ₹ {inr(Math.abs(opening))} {drcr(opening)}</span>
+            <span data-testid="ledger-opening">Opening{dateFrom ? ` (${fmtDate(dateFrom)} se pehle)` : ""}: ₹ {inr(Math.abs(opening))} {dc(opening)}</span>
             <span>·</span>
             <span data-testid="ledger-entry-count">{enriched.length} entries</span>
             {cash_rokad.length > 0 && <span className="text-jama">· {cash_rokad.length} cash a/c</span>}
@@ -299,7 +300,7 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
               <td></td>
               <td className="num">—</td><td className="num">—</td>
               <td className="num font-medium whitespace-nowrap" style={{ color: opening >= 0 ? "#1A1A1A" : "#1B5E20" }}>
-                ₹ {inr(Math.abs(opening))} <span className={`text-[10px] ml-1 ${opening < 0 ? "text-kharch" : "text-muted2"}`}>{drcr(opening)}</span>
+                ₹ {inr(Math.abs(opening))} <span className={`text-[10px] ml-1 ${opening < 0 ? "text-kharch" : "text-muted2"}`}>{dc(opening)}</span>
               </td>
               <td className="print:hidden"></td>
             </tr>
@@ -337,7 +338,7 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
                     {r.memo?.side === "credit" ? `₹ ${inr(r.memo.amount)}` : r.credit ? `₹ ${inr(r.credit)}` : "—"}
                   </td>
                   <td className="num font-medium whitespace-nowrap" style={{ color: r.balance >= 0 ? "#1A1A1A" : "#1B5E20" }}>
-                    ₹ {inr(Math.abs(r.balance))} <span className={`text-[10px] ml-1 ${r.balance < 0 ? "text-kharch" : "text-muted2"}`} data-testid={`ledger-bal-${r.id}`}>{drcr(r.balance)}</span>
+                    ₹ {inr(Math.abs(r.balance))} <span className={`text-[10px] ml-1 ${r.balance < 0 ? "text-kharch" : "text-muted2"}`} data-testid={`ledger-bal-${r.id}`}>{dc(r.balance)}</span>
                   </td>
                   <td className="print:hidden">
                     {editHref(r) && (
@@ -377,7 +378,7 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
               <tr className="bg-parchment/60 font-semibold" data-testid="ledger-closing-row">
                 <td colSpan={7} className="text-right">CLOSING BALANCE AS ON {fmtDate(asOn)}</td>
                 <td className="num font-mono-data" style={{ color: balColor }}>
-                  ₹ {inr(Math.abs(party.balance))} {drcr(party.balance)}
+                  ₹ {inr(Math.abs(party.balance))} {dc(party.balance)}
                 </td>
                 <td className="print:hidden"></td>
               </tr>

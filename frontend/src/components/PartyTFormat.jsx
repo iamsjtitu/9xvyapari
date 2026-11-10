@@ -11,12 +11,12 @@ export const VchTag = ({ vch }) => vch ? (
   <span className="kbd !text-[10px] !px-1.5 !py-0 uppercase tracking-wide" style={{ color: VCH_STYLE[vch] || "#595959", borderColor: VCH_STYLE[vch] || "#999" }}>{vch}</span>
 ) : null;
 
-// Split chronological ledger rows into the two sides of a party T-account (rows follow lib/drcr.js: debit = diya / aaya-in-cash).
-// Party: LEFT = Jama (party ne diya — paisa wapas / byaj = credit rows), RIGHT = Kharch (party ko diya — udhaar / maal = debit rows).
-// Cash & bank a/c: LEFT = Aaya (debit), RIGHT = Gaya (credit). Opening/closing sit on the side that balances the T.
+// Split chronological ledger rows into the two sides of a T-account. Rows follow lib/drcr.js display rule for BOTH kinds:
+// credit = paisa aaya (party ne diya / cash me aaya) → LEFT Jama · debit = paisa gaya (party ko diya / cash se gaya) → RIGHT Kharch.
+// Opening/closing sit on the side that balances the T (party owes us (+) → B/F right; cash in hand (+) → B/F left).
 export function splitT(rows, opening, closing, isAccount) {
-  const amt = (r, side) => (side === "left" ? (isAccount ? r.debit : r.credit) : (isAccount ? r.credit : r.debit)) || 0;
-  const memoSide = (r) => (r.memo ? ((r.memo.side === "credit") !== isAccount ? "left" : "right") : null);
+  const amt = (r, side) => (side === "left" ? r.credit : r.debit) || 0;
+  const memoSide = (r) => (r.memo ? (r.memo.side === "credit" ? "left" : "right") : null);
   const pick = (side) => rows.filter((r) => amt(r, side) > 0 || memoSide(r) === side).map((r) => ({ ...r, amount: r.memo ? r.memo.amount : amt(r, side) }));
   const left = pick("left"), right = pick("right");
   const sum = (list, memo) => list.filter((r) => !!r.memo === memo).reduce((s, r) => s + r.amount, 0);
@@ -30,7 +30,7 @@ export function splitT(rows, opening, closing, isAccount) {
   return t;
 }
 
-const Side = ({ side, t, color, bg, label, icon: Icon, asOn, dateFrom, editHref, onDelete, moolLabel }) => {
+const Side = ({ side, t, color, bg, label, icon: Icon, asOn, dateFrom, editHref, onDelete, moolLabel, isAccount }) => {
   const list = t[side];
   const memo = side === "left" ? t.leftMemo : t.rightMemo;
   const mool = side === "left" ? t.leftMool : t.rightMool;
@@ -92,7 +92,7 @@ const Side = ({ side, t, color, bg, label, icon: Icon, asOn, dateFrom, editHref,
           {t.cf.side === side && (
             <tr className="font-semibold" data-testid={`ledger-t-cf-${side}`}>
               <td className="font-mono-data text-xs text-muted2">{fmtDate(asOn)}</td><td></td><td></td>
-              <td className="text-xs uppercase tracking-wider">Closing Balance C/F <span className="normal-case text-muted2">· {drcr(t.cf.negative ? -t.cf.amount : t.cf.amount)}</span></td><td></td>
+              <td className="text-xs uppercase tracking-wider">Closing Balance C/F <span className="normal-case text-muted2">· {drcr(t.cf.negative ? -t.cf.amount : t.cf.amount, isAccount)}</span></td><td></td>
               <td className="num font-mono-data whitespace-nowrap" style={{ color: "#8B2520" }}>₹ {inr(t.cf.amount)}</td><td className="print:hidden"></td>
             </tr>
           )}
@@ -109,14 +109,14 @@ const Side = ({ side, t, color, bg, label, icon: Icon, asOn, dateFrom, editHref,
 // Party ledger in classic T-format (Jama | Kharch) — same engine/rows as the passbook table, just laid out two-sided
 export function PartyTFormat({ rows, opening, closing, isAccount, asOn, dateFrom, editHref, onDelete }) {
   const t = splitT(rows, opening, closing, isAccount);
-  const common = { t, asOn, dateFrom, editHref, onDelete };
+  const common = { t, asOn, dateFrom, editHref, onDelete, isAccount };
   return (
     <div className="space-y-2" data-testid="ledger-tformat">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 cash-book-grid">
         <Side side="left" color="#1B5E20" bg="#E8F5E9" icon={ArrowDown} moolLabel={isAccount ? "Total Aaya" : "Total Jama (mool)"}
-          label={isAccount ? "Aaya / Jama (आमद) — Money In · Debit" : "Jama (आमद) — Party ne diya · wapas / byaj · Credit"} {...common} />
+          label={isAccount ? "Aaya / Jama (आमद) — Money In · Credit" : "Jama (आमद) — Party ne diya · wapas / byaj · Credit"} {...common} />
         <Side side="right" color="#B71C1C" bg="#FFEBEE" icon={ArrowUp} moolLabel={isAccount ? "Total Gaya" : "Total Kharch (mool)"}
-          label={isAccount ? "Gaya / Kharch (खर्च) — Money Out · Credit" : "Kharch (खर्च) — Party ko diya · udhaar / maal · Debit"} {...common} />
+          label={isAccount ? "Gaya / Kharch (खर्च) — Money Out · Debit" : "Kharch (खर्च) — Party ko diya · udhaar / maal · Debit"} {...common} />
       </div>
       <div className="text-[10px] uppercase tracking-wider text-muted2 font-mono-data px-1" data-testid="ledger-t-legend">{isAccount ? LEGEND_CASH : LEGEND_PARTY}</div>
     </div>
