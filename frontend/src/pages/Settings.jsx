@@ -8,6 +8,7 @@ import { BackupPasswordCard } from "@/components/BackupPasswordCard";
 import { SoundSettingsCard } from "@/components/SoundSettingsCard";
 import { SettleAccountPicker } from "@/components/rokad/SettleToggle";
 import { LoadState } from "@/components/LoadState";
+import DateInput from "../components/DateInput";
 
 export default function Settings() {
   const [form, setForm] = useState(null);
@@ -60,13 +61,13 @@ export default function Settings() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="lbl">From</label>
-              <input type="date" className="input-dense" value={form.fy_start}
+              <DateInput className="input-dense" value={form.fy_start}
                 onChange={(e) => setForm({ ...form, fy_start: e.target.value })}
                 data-testid="input-fy-start" />
             </div>
             <div>
               <label className="lbl">To</label>
-              <input type="date" className="input-dense" value={form.fy_end}
+              <DateInput className="input-dense" value={form.fy_end}
                 onChange={(e) => setForm({ ...form, fy_end: e.target.value })}
                 data-testid="input-fy-end" />
             </div>
@@ -83,7 +84,7 @@ export default function Settings() {
 
         <div>
           <label className="lbl">Current Working Date</label>
-          <input type="date" className="input-dense" value={form.current_date || todayISO()}
+          <DateInput className="input-dense" value={form.current_date || todayISO()}
             onChange={(e) => setForm({ ...form, current_date: e.target.value })}
             data-testid="input-current-date" />
           <div className="text-[11px] text-muted2 mt-1">

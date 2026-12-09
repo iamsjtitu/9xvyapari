@@ -7,6 +7,7 @@ import { ExportBar, FoxProPrintHeader } from "@/components/ExportBar";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useTableNav } from "@/hooks/useTableNav";
 import { backdropClose } from "@/lib/backdrop";
+import DateInput from "../components/DateInput";
 
 const EMPTY = {
   date: todayISO(),
@@ -142,7 +143,7 @@ export default function Inward() {
           }]} />
           <div>
             <label className="lbl">Date (filter)</label>
-            <input type="date" className="input-dense" value={date}
+            <DateInput className="input-dense" value={date}
               onChange={(e) => setDate(e.target.value)} />
           </div>
           <button className="btn-primary" onClick={() => {
@@ -230,7 +231,7 @@ export default function Inward() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <label className="lbl">Date *</label>
-                <input type="date" required className="input-dense" value={form.date}
+                <DateInput required className="input-dense" value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })} />
               </div>
               <div>

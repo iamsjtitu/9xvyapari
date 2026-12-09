@@ -7,6 +7,7 @@ import { Plus, PencilSimple, Trash, X, UsersThree, LinkSimple } from "@phosphor-
 import { backdropClose } from "@/lib/backdrop";
 import { useEscClose } from "@/hooks/useEscClose";
 import { StaffPageHeader, thisMonth, monthLabel } from "@/components/staff/common";
+import DateInput from "../components/DateInput";
 
 const EMPTY = { name: "", phone: "", salary_type: "monthly", salary: "", join_date: todayISO(), active: true, notes: "", salary_from: "" };
 
@@ -43,7 +44,7 @@ const StaffForm = ({ editing, onClose, onSaved }) => {
           <div className="col-span-2"><label className="lbl">Naam *</label>
             <input required autoFocus className="input-dense uppercase" value={form.name} onChange={set("name")} placeholder="RAMU" data-testid="input-staff-name" /></div>
           <div><label className="lbl">Phone</label><input className="input-dense" value={form.phone} onChange={set("phone")} data-testid="input-staff-phone" /></div>
-          <div><label className="lbl">Joining Date</label><input type="date" className="input-dense" value={form.join_date || ""} onChange={set("join_date")} data-testid="input-staff-join" /></div>
+          <div><label className="lbl">Joining Date</label><DateInput className="input-dense" value={form.join_date || ""} onChange={set("join_date")} data-testid="input-staff-join" /></div>
           <div><label className="lbl">Salary System</label>
             <select className="input-dense" value={form.salary_type} onChange={set("salary_type")} data-testid="select-staff-salary-type">
               <option value="monthly">Monthly (mahine ki salary ÷ 30)</option>

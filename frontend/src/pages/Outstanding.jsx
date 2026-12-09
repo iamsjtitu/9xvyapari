@@ -5,6 +5,7 @@ import { ExportBar } from "@/components/ExportBar";
 import { OutstandingSheet } from "@/components/OutstandingSheet";
 import { HandCoins } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import DateInput from "../components/DateInput";
 
 const SIDES = [
   { v: "dr", l: "Lena hai (Dr)", tid: "os-side-dr" },
@@ -54,7 +55,7 @@ export default function Outstanding() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1" data-testid="os-controls">
             <label className="lbl !mb-0 mr-1 whitespace-nowrap">As on</label>
-            <input type="date" className="input-dense h-9 text-sm !w-[150px]" value={asOn}
+            <DateInput className="input-dense h-9 text-sm !w-[150px]" value={asOn}
               onChange={(e) => e.target.value && setP({ as_on: e.target.value })} data-testid="input-os-as-on" />
             {quick.map((q) => (
               <button key={q.l} type="button" data-testid={q.tid} onClick={() => setP({ as_on: q.d })}

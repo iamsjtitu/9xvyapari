@@ -11,6 +11,7 @@ import { PartyTFormat, VchTag } from "@/components/PartyTFormat";
 import { PartyTStatement } from "@/components/PartyTStatement";
 import { LoadState } from "@/components/LoadState";
 import { SettledMarkerRow, SettledBadge, reopenSettled } from "@/components/SettledMarker";
+import DateInput from "../components/DateInput";
 
 const fmtDate = (iso) => (iso ? iso.split("-").reverse().join("-") : "");
 const LAYOUT_KEY = "party.ledger.layout";   // "t" (default, Jama | Kharch) or "ledger" (Debit | Credit | Balance) — remembered for all ledgers
@@ -160,12 +161,12 @@ Yeh wapas nahi aayega${r.kind !== "bill" && r.kind !== "journal" ? " (Transfer e
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1" data-testid="ledger-asof-controls">
             <label className="lbl !mb-0 mr-1 whitespace-nowrap">From</label>
-            <input type="date" className="input-dense h-9 text-sm !w-[150px]" value={dateFrom || ""} max={asOn}
+            <DateInput className="input-dense h-9 text-sm !w-[150px]" value={dateFrom || ""} max={asOn}
               onChange={(e) => setRange({ from: e.target.value })} data-testid="input-ledger-from" />
             <button type="button" className={`kbd !text-[11px] px-2 py-1 cursor-pointer whitespace-nowrap hover:bg-khaki/60 ${!dateFrom ? "!bg-terracotta !text-white !border-terracotta" : ""}`}
               onClick={() => setRange({ from: "" })} title="Shuru se (sab entries)" data-testid="ledger-from-all">Shuru se</button>
             <label className="lbl !mb-0 mx-1 whitespace-nowrap">As on</label>
-            <input type="date" className="input-dense h-9 text-sm !w-[150px]" value={asOn} min={dateFrom || undefined}
+            <DateInput className="input-dense h-9 text-sm !w-[150px]" value={asOn} min={dateFrom || undefined}
               onChange={(e) => e.target.value && setRange({ as_on: e.target.value })} data-testid="input-ledger-as-on" />
             {quick.map((q) => (
               <button key={q.l} type="button" data-testid={q.tid} onClick={() => setRange({ as_on: q.d })}

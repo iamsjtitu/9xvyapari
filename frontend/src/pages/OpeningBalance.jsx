@@ -6,6 +6,7 @@ import { OpeningBalanceSheet } from "@/components/OpeningBalanceSheet";
 import { fetchClearBreakdowns, clearRowLabel, clearLedgerIds } from "@/lib/accountClear";
 import { BookOpen, CalendarCheck } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import DateInput from "../components/DateInput";
 
 const fmtDate = (iso) => (iso ? iso.split("-").reverse().join("-") : "");
 
@@ -97,7 +98,7 @@ export default function OpeningBalance() {
           {!fyId && (
             <div className="flex items-center gap-1" data-testid="ob-asof-controls">
               <label className="lbl !mb-0 mr-1 whitespace-nowrap">As on</label>
-              <input type="date" className="input-dense h-9 text-sm !w-[150px]" value={asOn}
+              <DateInput className="input-dense h-9 text-sm !w-[150px]" value={asOn}
                 onChange={(e) => setAsOn(e.target.value)} data-testid="input-ob-as-on" />
               {quick.map((q) => (
                 <button key={q.l} type="button" data-testid={q.tid}

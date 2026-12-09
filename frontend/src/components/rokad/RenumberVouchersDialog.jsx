@@ -3,6 +3,7 @@ import api, { inr, formatApiErrorDetail } from "@/lib/api";
 import { toast } from "sonner";
 import { ListNumbers, X, Eye, Check, Warning } from "@phosphor-icons/react";
 import { backdropClose } from "@/lib/backdrop";
+import DateInput from "../DateInput";
 
 // Renumber one cash/bank a/c's vouchers date-wise (1, 2, 3 … in date order). Preview first, then apply.
 export const RenumberVouchersDialog = ({ account, fyStart, fyEnd, onClose, onDone }) => {
@@ -56,11 +57,11 @@ export const RenumberVouchersDialog = ({ account, fyStart, fyEnd, onClose, onDon
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="lbl">From</label>
-            <input type="date" className="input-dense" value={f.date_from} onChange={(e) => setF({ ...f, date_from: e.target.value })} data-testid="renumber-from" />
+            <DateInput className="input-dense" value={f.date_from} onChange={(e) => setF({ ...f, date_from: e.target.value })} data-testid="renumber-from" />
           </div>
           <div>
             <label className="lbl">To</label>
-            <input type="date" className="input-dense" value={f.date_to} onChange={(e) => setF({ ...f, date_to: e.target.value })} data-testid="renumber-to" />
+            <DateInput className="input-dense" value={f.date_to} onChange={(e) => setF({ ...f, date_to: e.target.value })} data-testid="renumber-to" />
           </div>
           <div>
             <label className="lbl">Shuru number</label>

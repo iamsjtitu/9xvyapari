@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { LedgerBalanceHint } from "@/components/LedgerBalanceHint";
 import { backdropClose } from "@/lib/backdrop";
 import { useEscClose } from "@/hooks/useEscClose";
+import DateInput from "../DateInput";
 
 const EMPTY = { date: "", from_account_id: "", to_account_id: "", amount: "", description: "", voucher_no: "", chq_no: "", mode: "Bank" };
 
@@ -63,7 +64,7 @@ export const TransferForm = ({ accounts, date, contraId, onClose, onSaved }) => 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="lbl">Date</label>
-            <input type="date" className="input-dense" value={form.date} required onChange={(e) => set("date", e.target.value)} data-testid="transfer-date" />
+            <DateInput className="input-dense" value={form.date} required onChange={(e) => set("date", e.target.value)} data-testid="transfer-date" />
           </div>
           <div>
             <label className="lbl">Amount (₹)</label>

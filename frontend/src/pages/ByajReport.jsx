@@ -6,6 +6,7 @@ import { ByajPartyBlock } from "@/components/ByajPartyBlock";
 import { ByajSheet } from "@/components/ByajSheet";
 import { Percent, Printer } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import DateInput from "../components/DateInput";
 
 const fmtDate = (iso) => (iso ? iso.split("-").reverse().join("-") : "");
 
@@ -54,12 +55,12 @@ export default function ByajReport() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1" data-testid="byaj-controls">
             <label className="lbl !mb-0 mr-1 whitespace-nowrap">From</label>
-            <input type="date" className="input-dense h-9 text-sm !w-[150px]" value={from || ""} max={to}
+            <DateInput className="input-dense h-9 text-sm !w-[150px]" value={from || ""} max={to}
               onChange={(e) => setP({ from: e.target.value })} data-testid="input-byaj-from" />
             <button type="button" className={`kbd !text-[11px] px-2 py-1 cursor-pointer whitespace-nowrap hover:bg-khaki/60 ${!from ? "!bg-terracotta !text-white !border-terracotta" : ""}`}
               onClick={() => setP({ from: "" })} data-testid="byaj-from-all">Shuru se</button>
             <label className="lbl !mb-0 mx-1 whitespace-nowrap">To</label>
-            <input type="date" className="input-dense h-9 text-sm !w-[150px]" value={to} min={from || undefined}
+            <DateInput className="input-dense h-9 text-sm !w-[150px]" value={to} min={from || undefined}
               onChange={(e) => e.target.value && setP({ to: e.target.value })} data-testid="input-byaj-to" />
             {quick.map((q) => (
               <button key={q.l} type="button" data-testid={q.tid} onClick={() => setP({ to: q.d })}

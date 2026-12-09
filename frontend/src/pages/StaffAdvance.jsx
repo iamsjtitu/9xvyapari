@@ -7,6 +7,7 @@ import { HandCoins, Trash } from "@phosphor-icons/react";
 import { LedgerBalanceHint } from "@/components/LedgerBalanceHint";
 import { MonthPicker, MODES, thisMonth, monthLabel, StaffPageHeader } from "@/components/staff/common";
 import { fetchCashAccounts, defaultCashAccount, accountLabel } from "@/lib/cashAccounts";
+import DateInput from "../components/DateInput";
 
 const EMPTY = { staff_id: "", amount: "", date: todayISO(), cash_account_id: "", mode: "Cash", note: "" };
 
@@ -68,7 +69,7 @@ export default function StaffAdvance() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="lbl">Amount (₹) *</label><input type="number" min="1" step="1" className="input-dense num" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} data-testid="adv-amount" /></div>
-            <div><label className="lbl">Date</label><input type="date" className="input-dense" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} data-testid="adv-date" /></div>
+            <div><label className="lbl">Date</label><DateInput className="input-dense" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} data-testid="adv-date" /></div>
             <div><label className="lbl">Mode</label><select className="input-dense" value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })} data-testid="adv-mode">{MODES.map((m) => <option key={m}>{m}</option>)}</select></div>
             <div><label className="lbl">Cash / Bank</label><select className="input-dense" value={form.cash_account_id} onChange={(e) => { const a = accounts.find((x) => x.id === e.target.value); setForm({ ...form, cash_account_id: e.target.value, mode: a && /bank/i.test(a.group_name || "") && !/cash/i.test(a.name || "") ? "Bank" : "Cash" }); }} data-testid="adv-account">{accounts.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}</select></div>
           </div>

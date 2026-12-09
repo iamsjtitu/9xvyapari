@@ -5,6 +5,7 @@ import { ClosingPreviewTable } from "@/components/yearend/ClosingPreviewTable";
 import { FiscalYearHistory } from "@/components/yearend/FiscalYearHistory";
 import { CalendarCheck, Warning, ArrowFatLinesRight } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import DateInput from "../components/DateInput";
 
 export default function YearEnd() {
   const [preview, setPreview] = useState(null);
@@ -73,12 +74,12 @@ export default function YearEnd() {
                 <ArrowFatLinesRight size={22} className="mb-2 text-terracotta" weight="bold" />
                 <div>
                   <label className="lbl">Naya Saal Se</label>
-                  <input type="date" className="input-dense" value={newFy.fy_start}
+                  <DateInput className="input-dense" value={newFy.fy_start}
                     onChange={(e) => setNewFy({ ...newFy, fy_start: e.target.value })} data-testid="input-new-fy-start" />
                 </div>
                 <div>
                   <label className="lbl">Tak</label>
-                  <input type="date" className="input-dense" value={newFy.fy_end}
+                  <DateInput className="input-dense" value={newFy.fy_end}
                     onChange={(e) => setNewFy({ ...newFy, fy_end: e.target.value })} data-testid="input-new-fy-end" />
                 </div>
               </div>

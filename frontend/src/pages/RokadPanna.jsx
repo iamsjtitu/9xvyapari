@@ -24,6 +24,7 @@ import { drcr, COL_DEBIT, COL_CREDIT } from "@/lib/drcr";
 import { KhataModal } from "@/components/KhataModal";
 import { LedgerBalanceHint } from "@/components/LedgerBalanceHint";
 import { backdropClose } from "@/lib/backdrop";
+import DateInput from "../components/DateInput";
 
 // Mode follows the ACCOUNT name only (group "CASH & BANK BALANCE" must not force "Bank" on CASH IN HAND)
 const modeForAccount = (a) =>
@@ -416,8 +417,7 @@ export default function RokadPanna() {
           </div>
           <div>
             <label className="lbl">From</label>
-            <input
-              type="date"
+            <DateInput
               className="input-dense"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
@@ -426,8 +426,7 @@ export default function RokadPanna() {
           </div>
           <div>
             <label className="lbl">To</label>
-            <input
-              type="date"
+            <DateInput
               className="input-dense"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
@@ -715,8 +714,7 @@ export default function RokadPanna() {
                 </div>
                 <div>
                   <label className="lbl">Date</label>
-                  <input
-                    type="date"
+                  <DateInput
                     className="input-dense"
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}

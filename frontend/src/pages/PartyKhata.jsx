@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { confirmBox } from "@/components/ConfirmHost";
 import { Link, useSearchParams } from "react-router-dom";
 import api, { inr, formatApiErrorDetail } from "@/lib/api";
-import { Plus, PencilSimple, Trash, MagnifyingGlass } from "@phosphor-icons/react";
+import { Plus, PencilSimple, Trash, MagnifyingGlass, Eye, EyeSlash } from "@phosphor-icons/react";
 import { KhataModal } from "@/components/KhataModal";
 import { toast } from "sonner";
 import { ExportBar, FoxProPrintHeader } from "@/components/ExportBar";
@@ -17,6 +17,7 @@ export default function PartyKhata() {
   const [q, setQ] = useState("");
   const [filterGroup, setFilterGroup] = useState("");
   const [settledFilter, setSettledFilter] = useState("all"); // all | only | hide
+  const [hiddenFilter, setHiddenFilter] = useState("hide"); // hide (default) | all | only
   const [editing, setEditing] = useState(null);
   const [presetGroup, setPresetGroup] = useState(null);
   const [loaded, setLoaded] = useState(false);
@@ -77,8 +78,17 @@ export default function PartyKhata() {
       (p.remark || "").toLowerCase().includes(q.toLowerCase());
     const matchG = !filterGroup || p.group_id === filterGroup;
     const matchS = settledFilter === "all" || (settledFilter === "only" ? !!p.settled : !p.settled);
-    return matchQ && matchG && matchS;
+    const matchH = hiddenFilter === "all" || (hiddenFilter === "only" ? !!p.hidden : !p.hidden);
+    return matchQ && matchG && matchS && matchH;
   });
+  const hiddenCount = parties.filter((p) => p.hidden).length;
+  const toggleHide = async (p) => {
+    try {
+      await api.post(`/ledgers/${p.id}/hidden`, { hidden: !p.hidden });
+      toast.success(p.hidden ? `"${p.name}" wapas dikhne laga` : `"${p.name}" chhupa diya — list/entry me nahi dikhega`);
+      load();
+    } catch (err) { toast.error(formatApiErrorDetail(err.response?.data?.detail) || err.message); }
+  };
   const settledCount = parties.filter((p) => p.settled).length;
 
   // Keyboard shortcuts
@@ -180,6 +190,12 @@ export default function PartyKhata() {
             <option value="only">Sirf Settled ({settledCount})</option>
             <option value="hide">Settled chhupao ({parties.length - settledCount})</option>
           </select>
+          <select className="input-dense !w-auto" value={hiddenFilter} onChange={(e) => setHiddenFilter(e.target.value)}
+            title="Hide kiye hue khate" data-testid="select-party-hidden">
+            <option value="hide">Hidden chhupe ({parties.length - hiddenCount})</option>
+            <option value="all">Hidden bhi dikhao ({parties.length})</option>
+            <option value="only">Sirf Hidden ({hiddenCount})</option>
+          </select>
         </div>
 
         <table className="dense w-full" data-testid="table-parties">
@@ -216,6 +232,7 @@ export default function PartyKhata() {
                       SETTLED {(p.settled_upto || "").split("-").reverse().join("-")}
                     </span>
                   )}
+                  {p.hidden && <span className="kbd !text-[9px] !px-1 !py-0 ml-2 align-middle" data-testid={`party-hidden-badge-${p.id}`}>HIDDEN</span>}
                   {p.alt_name && <div className="text-xs text-muted2">{p.alt_name}</div>}
                   {p.remark && <div className="text-xs text-[#B45309] truncate max-w-md" title={p.remark} data-testid={`party-remark-${p.id}`}>✎ {p.remark}</div>}
                 </td>
@@ -237,6 +254,9 @@ export default function PartyKhata() {
                   <div className="flex gap-1">
                     <button className="btn-ghost p-1.5" onClick={() => startEdit(p)} data-testid={`party-edit-${p.id}`}>
                       <PencilSimple size={14} />
+                    </button>
+                    <button className="btn-ghost p-1.5" onClick={() => toggleHide(p)} title={p.hidden ? "Unhide (wapas dikhao)" : "Hide (chhupao)"} data-testid={`party-hide-${p.id}`}>
+                      {p.hidden ? <Eye size={14} /> : <EyeSlash size={14} />}
                     </button>
                     <button className="btn-ghost p-1.5" onClick={() => del(p)} data-testid={`party-del-${p.id}`}>
                       <Trash size={14} />

@@ -5,6 +5,7 @@ import { ExportBar } from "@/components/ExportBar";
 import { IncomeExpenseSheet } from "@/components/IncomeExpenseSheet";
 import { ChartPieSlice, Printer, GearSix, CaretRight } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import DateInput from "../components/DateInput";
 
 const fmtDate = (iso) => (iso ? iso.split("-").reverse().join("-") : "");
 const PERIODS = [["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]];
@@ -135,9 +136,9 @@ export default function IncomeExpense() {
                 className={`px-3 h-9 text-xs font-heading font-semibold uppercase ${period === k ? "bg-terracotta text-white" : "bg-white hover:bg-parchment/60"}`}>{l}</button>
             ))}
           </div>
-          <input type="date" className="input-dense h-9 text-sm !w-auto" value={from} onChange={(e) => setP({ from: e.target.value })} data-testid="ie-from" />
+          <DateInput className="input-dense h-9 text-sm !w-auto" value={from} onChange={(e) => setP({ from: e.target.value })} data-testid="ie-from" />
           <span className="text-muted2">→</span>
-          <input type="date" className="input-dense h-9 text-sm !w-auto" value={to} onChange={(e) => setP({ to: e.target.value })} data-testid="ie-to" />
+          <DateInput className="input-dense h-9 text-sm !w-auto" value={to} onChange={(e) => setP({ to: e.target.value })} data-testid="ie-to" />
           <button type="button" className="btn-outline text-xs h-9" onClick={() => quick("month")} data-testid="ie-quick-month">Is mahine</button>
           <button type="button" className="btn-outline text-xs h-9" onClick={() => quick("fy")} data-testid="ie-quick-fy">Poora saal (FY)</button>
           <button type="button" className="btn-outline text-xs h-9" onClick={() => quick("3y")} data-testid="ie-quick-3y">3 saal</button>

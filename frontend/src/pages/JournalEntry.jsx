@@ -8,6 +8,7 @@ import { ExportBar, FoxProPrintHeader } from "@/components/ExportBar";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { LedgerBalanceHint } from "@/components/LedgerBalanceHint";
 import { backdropClose } from "@/lib/backdrop";
+import DateInput from "../components/DateInput";
 
 const blank = (date = todayISO()) => ({
   date,
@@ -191,11 +192,11 @@ export default function JournalEntry() {
       <div className="card-flat p-3 flex flex-wrap items-end gap-3 print:hidden" data-testid="journal-filters">
         <div>
           <label className="lbl">From</label>
-          <input type="date" className="input-dense" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} data-testid="input-date-from" />
+          <DateInput className="input-dense" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} data-testid="input-date-from" />
         </div>
         <div>
           <label className="lbl">To</label>
-          <input type="date" className="input-dense" value={dateTo} onChange={(e) => setDateTo(e.target.value)} data-testid="input-date-to" />
+          <DateInput className="input-dense" value={dateTo} onChange={(e) => setDateTo(e.target.value)} data-testid="input-date-to" />
         </div>
         <button className={dateFrom === todayISO() && dateTo === todayISO() ? "btn-primary" : "btn-outline"}
           onClick={() => { setDateFrom(todayISO()); setDateTo(todayISO()); }} title="Aaj ki entries" data-testid="journal-quick-today">Today</button>
@@ -283,7 +284,7 @@ export default function JournalEntry() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <div>
                 <label className="lbl">Date</label>
-                <input type="date" className="input-dense" value={form.date}
+                <DateInput className="input-dense" value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })} />
               </div>
               <div className="md:col-span-2">

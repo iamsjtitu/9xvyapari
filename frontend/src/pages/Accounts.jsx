@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { confirmBox } from "@/components/ConfirmHost";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api, { inr, formatApiErrorDetail } from "@/lib/api";
-import { Plus, PencilSimple, Trash, X, MagnifyingGlass, BookOpen } from "@phosphor-icons/react";
+import { Plus, PencilSimple, Trash, X, MagnifyingGlass, BookOpen, Eye, EyeSlash } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { ExportBar, FoxProPrintHeader } from "@/components/ExportBar";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
@@ -18,6 +18,7 @@ export default function Accounts() {
   const [groups, setGroups] = useState([]);
   const [q, setQ] = useState("");
   const [filterGroup, setFilterGroup] = useState("");
+  const [hiddenFilter, setHiddenFilter] = useState("hide"); // hide (default) | all | only
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [inUse, setInUse] = useState(null);
@@ -27,7 +28,7 @@ export default function Accounts() {
   const [search, setSearch] = useSearchParams();
 
   const load = async () => {
-    const params = filterGroup ? `?group_id=${filterGroup}` : "";
+    const params = `?include_hidden=1${filterGroup ? `&group_id=${filterGroup}` : ""}`;
     setAccounts((await api.get(`/accounts${params}`)).data);
     setLoaded(true);
   };
@@ -86,9 +87,18 @@ export default function Accounts() {
   };
 
   const filtered = accounts.filter((a) =>
-    a.name.toLowerCase().includes(q.toLowerCase()) ||
-    (a.group_name || "").toLowerCase().includes(q.toLowerCase())
+    (a.name.toLowerCase().includes(q.toLowerCase()) ||
+    (a.group_name || "").toLowerCase().includes(q.toLowerCase())) &&
+    (hiddenFilter === "all" || (hiddenFilter === "only" ? !!a.hidden : !a.hidden))
   );
+  const hiddenCount = accounts.filter((a) => a.hidden).length;
+  const toggleHide = async (a) => {
+    try {
+      await api.post(`/ledgers/${a.id}/hidden`, { hidden: !a.hidden });
+      toast.success(a.hidden ? `"${a.name}" wapas dikhne laga` : `"${a.name}" chhupa diya — list/entry me nahi dikhega`);
+      load();
+    } catch (err) { toast.error(formatApiErrorDetail(err.response?.data?.detail) || err.message); }
+  };
 
   // Keyboard shortcuts
   useKeyboardShortcuts([
@@ -137,6 +147,12 @@ export default function Accounts() {
             <option value="">Sabhi groups</option>
             {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
+          <select className="input-dense !w-auto" value={hiddenFilter} onChange={(e) => setHiddenFilter(e.target.value)}
+            title="Hide kiye hue accounts" data-testid="select-account-hidden">
+            <option value="hide">Hidden chhupe ({accounts.length - hiddenCount})</option>
+            <option value="all">Hidden bhi dikhao ({accounts.length})</option>
+            <option value="only">Sirf Hidden ({hiddenCount})</option>
+          </select>
         </div>
 
         <table className="dense w-full" data-testid="table-accounts">
@@ -147,7 +163,7 @@ export default function Accounts() {
               <th>Phone</th>
               <th className="num">Opening</th>
               <th className="num">Current Balance</th>
-              <th style={{ width: 80 }}></th>
+              <th style={{ width: 110 }}></th>
             </tr>
           </thead>
           <tbody>
@@ -158,6 +174,7 @@ export default function Accounts() {
                 onClick={() => navigate(`/parties/${a.id}`)} title="Ledger dekhein (running balance ke saath)">
                 <td className="font-medium">
                   <Link to={`/parties/${a.id}`} className="hover:underline text-ink" onClick={(e) => e.stopPropagation()} data-testid={`account-ledger-link-${a.id}`}>{a.name}</Link>
+                  {a.hidden && <span className="kbd !text-[9px] !px-1 !py-0 ml-2 align-middle" data-testid={`account-hidden-badge-${a.id}`}>HIDDEN</span>}
                 </td>
                 <td className="text-muted2">{a.group_name || "—"}
                   {groups.find((g) => g.id === a.group_id)?.party_side && (
@@ -176,6 +193,9 @@ export default function Accounts() {
                     </button>
                     <button className="btn-ghost p-1.5" data-testid={`btn-edit-account-${a.id}`} onClick={() => openEdit(a)}>
                       <PencilSimple size={14} />
+                    </button>
+                    <button className="btn-ghost p-1.5" onClick={() => toggleHide(a)} title={a.hidden ? "Unhide (wapas dikhao)" : "Hide (chhupao)"} data-testid={`btn-hide-account-${a.id}`}>
+                      {a.hidden ? <Eye size={14} /> : <EyeSlash size={14} />}
                     </button>
                     <button className="btn-ghost p-1.5" onClick={() => del(a.id)} data-testid={`btn-delete-account-${a.id}`}>
                       <Trash size={14} />

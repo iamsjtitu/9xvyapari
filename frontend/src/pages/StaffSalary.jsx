@@ -10,6 +10,7 @@ import { backdropClose } from "@/lib/backdrop";
 import { useEscClose } from "@/hooks/useEscClose";
 import { MonthPicker, MODES, thisMonth, monthLabel, StaffPageHeader } from "@/components/staff/common";
 import { fetchCashAccounts, defaultCashAccount, accountLabel } from "@/lib/cashAccounts";
+import DateInput from "../components/DateInput";
 
 // Confirm + pay dialog for one staff's month
 const PayDialog = ({ row, month, monthEnd, onClose, onPaid }) => {
@@ -48,7 +49,7 @@ const PayDialog = ({ row, month, monthEnd, onClose, onPaid }) => {
         </div>
         <div className="grid grid-cols-2 gap-3 mt-3">
           <label className="col-span-2 flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" className="h-4 w-4 accent-[#1B5E20]" checked={form.pay_now} onChange={(e) => setForm({ ...form, pay_now: e.target.checked })} data-testid="pay-now" /> Abhi cash/bank se payment karo (Rokad entry banegi)</label>
-          <div><label className="lbl">Date</label><input type="date" className="input-dense" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} data-testid="pay-date" /></div>
+          <div><label className="lbl">Date</label><DateInput className="input-dense" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} data-testid="pay-date" /></div>
           <div><label className="lbl">Mode</label><select className="input-dense" value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })} disabled={!form.pay_now} data-testid="pay-mode">{MODES.map((m) => <option key={m}>{m}</option>)}</select></div>
           <div className="col-span-2"><label className="lbl">Cash / Bank Account</label>
             <select className="input-dense" value={form.cash_account_id} onChange={(e) => { const a = accounts.find((x) => x.id === e.target.value); setForm({ ...form, cash_account_id: e.target.value, mode: a && /bank/i.test(a.group_name || "") && !/cash/i.test(a.name || "") ? "Bank" : "Cash" }); }} disabled={!form.pay_now} data-testid="pay-account">

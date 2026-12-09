@@ -131,6 +131,7 @@ class PartyIn(BaseModel):
     group_name: Optional[str] = ""
     alt_name: Optional[str] = ""        # GL_NAME1
     remark: Optional[str] = ""          # free note: "160000 me tutaya", "JCB wala", etc.
+    hidden: bool = False                # hidden from lists/pickers (toggle via /ledgers/{id}/hidden)
 
 class PartyOut(PartyIn):
     id: str
@@ -287,6 +288,7 @@ class AccountIn(BaseModel):
     phone: Optional[str] = ""
     address: Optional[str] = ""
     notes: Optional[str] = ""
+    hidden: bool = False
 
 class JournalLine(BaseModel):
     account_id: str
@@ -407,10 +409,10 @@ async def me(current=Depends(get_current_user)):
 
 # ---------- PARTIES ----------
 @api.get("/parties")
-async def list_parties(lite: int = 0, current=Depends(get_current_user)):
+async def list_parties(lite: int = 0, include_hidden: int = 0, current=Depends(get_current_user)):
     parties = await db.parties.find({}, {"_id": 0}).sort("name", 1).to_list(20000)
     if lite:   # pickers / autocompletes: names + groups only, no balance maths
-        return parties
+        return parties if include_hidden else [p for p in parties if not p.get("hidden")]
     # latest Account Settled date per party (settlement journals: party line + Account Clear line)
     sids = await _settle_ids()
     settled_upto: dict = {}
@@ -449,6 +451,7 @@ async def update_party(pid: str, body: PartyIn, current=Depends(get_current_user
     if not old:
         raise HTTPException(404, "Party not found")
     upd = body.model_dump()
+    upd.pop("hidden", None)
     if upd.get("group_id") and upd["group_id"] != old.get("group_id"):
         g = await db.account_groups.find_one({"id": upd["group_id"]}, {"_id": 0})
         if g and not _is_party_group(g):                         # eg. SALES PARTY → CASH & BANK: ledger Accounts (Khate) me chala jayega
@@ -563,6 +566,18 @@ async def _ensure_ledger_unused(lid: str, name: str):
         raise HTTPException(409, {"message": f'"{name}" delete nahi ho sakta — {usage["total"]} jagah use ho raha hai. {hint}',
                                   "name": name, **usage})
 
+
+class HiddenIn(BaseModel):
+    hidden: bool
+
+@api.post("/ledgers/{lid}/hidden")
+async def set_ledger_hidden(lid: str, body: HiddenIn, current=Depends(get_current_user)):
+    """Hide / unhide any account or party from lists & pickers (entries and balances stay intact)."""
+    for col in (db.parties, db.accounts):
+        r = await col.update_one({"id": lid}, {"$set": {"hidden": body.hidden}})
+        if r.matched_count:
+            return {"ok": True, "id": lid, "hidden": body.hidden}
+    raise HTTPException(404, "Ledger nahi mila")
 
 @api.get("/ledgers/{lid}/usage")
 async def ledger_usage(lid: str, current=Depends(get_current_user)):
@@ -1491,10 +1506,10 @@ async def _cash_ledgers() -> list:
     out = []
     for p in await db.parties.find({"group_id": {"$in": list(cash_gids)}}, {"_id": 0}).sort("code", 1).to_list(500):
         out.append({"id": p["id"], "name": p["name"], "code": p.get("code"), "kind": "party",
-                    "group_name": groups.get(p.get("group_id"), {}).get("name", ""), "opening_balance": float(p.get("opening_balance") or 0)})
+                    "group_name": groups.get(p.get("group_id"), {}).get("name", ""), "opening_balance": float(p.get("opening_balance") or 0), "hidden": bool(p.get("hidden"))})
     for a in await db.accounts.find({"group_id": {"$in": list(cash_gids)}}, {"_id": 0}).sort("name", 1).to_list(500):
         out.append({"id": a["id"], "name": a["name"], "code": a.get("code"), "kind": "account",
-                    "group_name": groups.get(a.get("group_id"), {}).get("name", ""), "opening_balance": float(a.get("opening_balance") or 0)})
+                    "group_name": groups.get(a.get("group_id"), {}).get("name", ""), "opening_balance": float(a.get("opening_balance") or 0), "hidden": bool(a.get("hidden"))})
     return out
 
 
@@ -1518,6 +1533,8 @@ async def rokad_accounts_summary(date_from: str, date_to: str, current=Depends(g
             else:
                 kharch += r["amount"]
         other = round(closing - opening - jama + kharch, 2)  # journal / DOS entries touching this ledger
+        if led.get("hidden") and not any(abs(v) > 0.004 for v in (opening, closing, jama, kharch, other)):
+            continue                                              # hidden + nothing to show → keep summary clean (totals unaffected)
         rows.append({**led, "opening": opening, "jama": round(jama, 2), "kharch": round(kharch, 2), "other": other, "closing": closing})
     total = {k: round(sum(r[k] for r in rows), 2) for k in ("opening", "jama", "kharch", "other", "closing")}
     return {"date_from": date_from, "date_to": date_to, "rows": rows, "total": total}
@@ -1713,10 +1730,12 @@ async def delete_group(gid: str, current=Depends(get_current_user)):
 
 # ---------- ACCOUNTS (Chart of Accounts) ----------
 @api.get("/accounts")
-async def list_accounts(group_id: Optional[str] = None, current=Depends(get_current_user)):
+async def list_accounts(group_id: Optional[str] = None, include_hidden: int = 0, current=Depends(get_current_user)):
     q = {}
     if group_id:
         q["group_id"] = group_id
+    if not include_hidden:
+        q["hidden"] = {"$ne": True}
     accounts = await db.accounts.find(q, {"_id": 0}).sort("name", 1).to_list(2000)
     # join group name + compute live balance
     group_map = {g["id"]: g for g in await db.account_groups.find({}, {"_id": 0}).to_list(500)}
@@ -1743,6 +1762,7 @@ async def update_account(aid: str, body: AccountIn, current=Depends(get_current_
     if not old:
         raise HTTPException(404, "Account not found")
     upd = body.model_dump()
+    upd.pop("hidden", None)
     g = await db.account_groups.find_one({"id": upd["group_id"]}, {"_id": 0})
     if not g:
         raise HTTPException(400, "Group invalid hai")

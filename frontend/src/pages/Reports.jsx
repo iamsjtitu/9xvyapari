@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import api, { inr, todayISO } from "@/lib/api";
 import { Calendar, ArrowDown, ArrowUp, Receipt } from "@phosphor-icons/react";
 import { ExportBar, FoxProPrintHeader } from "@/components/ExportBar";
+import DateInput from "../components/DateInput";
 
 export default function Reports() {
   const [from, setFrom] = useState(todayISO().slice(0, 8) + "01");
@@ -81,11 +82,11 @@ export default function Reports() {
           ]} />
           <div>
             <label className="lbl">From</label>
-            <input type="date" className="input-dense" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="input-from" />
+            <DateInput className="input-dense" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="input-from" />
           </div>
           <div>
             <label className="lbl">To</label>
-            <input type="date" className="input-dense" value={to} onChange={(e) => setTo(e.target.value)} data-testid="input-to" />
+            <DateInput className="input-dense" value={to} onChange={(e) => setTo(e.target.value)} data-testid="input-to" />
           </div>
         </div>
       </div>

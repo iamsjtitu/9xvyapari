@@ -11,6 +11,7 @@ import { LedgerBalanceHint } from "@/components/LedgerBalanceHint";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useTableNav } from "@/hooks/useTableNav";
 import { backdropClose } from "@/lib/backdrop";
+import DateInput from "../components/DateInput";
 
 const blankLine = () => ({
   item_id: "", item_name: "",
@@ -523,12 +524,12 @@ export default function NayaBill() {
               <div className="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
                 <div>
                   <label className="lbl">E.Date</label>
-                  <input type="date" className="input-dense" value={form.date}
+                  <DateInput className="input-dense" value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })} />
                 </div>
                 <div>
                   <label className="lbl">S.Date</label>
-                  <input type="date" className="input-dense" value={form.s_date}
+                  <DateInput className="input-dense" value={form.s_date}
                     onChange={(e) => setForm({ ...form, s_date: e.target.value })}
                     data-testid="input-s-date" />
                 </div>
@@ -562,7 +563,7 @@ export default function NayaBill() {
                 </div>
                 <div>
                   <label className="lbl">Due Date <span className="text-[10px] text-muted2">(auto)</span></label>
-                  <input type="date" className="input-dense" value={form.due_date}
+                  <DateInput className="input-dense" value={form.due_date}
                     onChange={(e) => setForm({ ...form, due_date: e.target.value })}
                     data-testid="input-due-date" />
                 </div>
