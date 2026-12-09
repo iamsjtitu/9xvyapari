@@ -254,3 +254,7 @@ User chahta hai ek desktop-grade Hisab Kitab software (Electron-based) for Galla
 
 ## Test Credentials
 See `/app/memory/test_credentials.md` — username `admin` / password `Vyapari@2026` (changed via first-run gate; fresh installs start with admin123 + forced change)
+
+## Update (Dec 2026) — DateInput + Hide Ledger
+- `components/DateInput.jsx`: typed DD-MM-YYYY date box (ISO value) replaces every native date input app-wide.
+- Hide Ledger: `POST /api/ledgers/{id}/hidden`, `POST /api/ledgers/hide-zero?days=90&dry_run=` (zero balance + no entry in N days). Hidden = hidden ONLY from Party Khata / Accounts master lists (filter "Hidden chhupe / Bhi dikhao / Sirf Hidden"); pickers (Rokad/Journal/bills), filters, reports and balances still include hidden ledgers. Cash/Bank summary skips a hidden ledger only when all its figures are zero.

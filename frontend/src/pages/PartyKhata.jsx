@@ -81,11 +81,21 @@ export default function PartyKhata() {
     const matchH = hiddenFilter === "all" || (hiddenFilter === "only" ? !!p.hidden : !p.hidden);
     return matchQ && matchG && matchS && matchH;
   });
+
+  const hideZero = async () => {
+    try {
+      const { data: c } = await api.post("/ledgers/hide-zero?days=90&dry_run=true");
+      if (!c.total) { toast.info("Aisa koi khata nahi jiska balance 0 ho aur pichhle 90 din me entry na ho"); return; }
+      if (!(await confirmBox(`${c.total} khate (Party ${c.parties} + Accounts ${c.accounts}) chhupa dein? Balance 0 hai aur pichhle 90 din me koi entry nahi. Payment/Receipt me ye phir bhi dikhenge, aur "Sirf Hidden" se wapas la sakte ho.`))) return;
+      await api.post("/ledgers/hide-zero?days=90&dry_run=false");
+      toast.success(`${c.total} khate chhupa diye`); load();
+    } catch (err) { toast.error(formatApiErrorDetail(err.response?.data?.detail) || err.message); }
+  };
   const hiddenCount = parties.filter((p) => p.hidden).length;
   const toggleHide = async (p) => {
     try {
       await api.post(`/ledgers/${p.id}/hidden`, { hidden: !p.hidden });
-      toast.success(p.hidden ? `"${p.name}" wapas dikhne laga` : `"${p.name}" chhupa diya — list/entry me nahi dikhega`);
+      toast.success(p.hidden ? `"${p.name}" wapas dikhne laga` : `"${p.name}" list se chhupa diya (payment/receipt me phir bhi dikhega)`);
       load();
     } catch (err) { toast.error(formatApiErrorDetail(err.response?.data?.detail) || err.message); }
   };
@@ -196,6 +206,7 @@ export default function PartyKhata() {
             <option value="all">Hidden bhi dikhao ({parties.length})</option>
             <option value="only">Sirf Hidden ({hiddenCount})</option>
           </select>
+          <button className="btn-outline" onClick={hideZero} title="Balance 0 + 90 din se koi entry nahi — sab chhupao" data-testid="btn-hide-zero"><EyeSlash size={14} /> Zero Balance Hide</button>
         </div>
 
         <table className="dense w-full" data-testid="table-parties">

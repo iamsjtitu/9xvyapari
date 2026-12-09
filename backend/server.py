@@ -409,10 +409,10 @@ async def me(current=Depends(get_current_user)):
 
 # ---------- PARTIES ----------
 @api.get("/parties")
-async def list_parties(lite: int = 0, include_hidden: int = 0, current=Depends(get_current_user)):
+async def list_parties(lite: int = 0, current=Depends(get_current_user)):
     parties = await db.parties.find({}, {"_id": 0}).sort("name", 1).to_list(20000)
     if lite:   # pickers / autocompletes: names + groups only, no balance maths
-        return parties if include_hidden else [p for p in parties if not p.get("hidden")]
+        return parties
     # latest Account Settled date per party (settlement journals: party line + Account Clear line)
     sids = await _settle_ids()
     settled_upto: dict = {}
@@ -578,6 +578,36 @@ async def set_ledger_hidden(lid: str, body: HiddenIn, current=Depends(get_curren
         if r.matched_count:
             return {"ok": True, "id": lid, "hidden": body.hidden}
     raise HTTPException(404, "Ledger nahi mila")
+
+@api.post("/ledgers/hide-zero")
+async def hide_zero_ledgers(days: int = 90, dry_run: bool = True, current=Depends(get_current_user)):
+    """Hide every ledger (party + account) with zero balance and no entry in the last `days` days. dry_run → only count."""
+    cutoff = (datetime.now(timezone.utc).date() - timedelta(days=max(days, 0))).isoformat()
+    recent = set()
+    def add(v):
+        if v: recent.add(v)
+    async for r in db.rokad.find({"date": {"$gte": cutoff}}, {"_id": 0, "party_id": 1, "cash_account_id": 1}):
+        add(r.get("party_id")); add(r.get("cash_account_id"))
+    async for j in db.journal.find({"date": {"$gte": cutoff}}, {"_id": 0, "lines.account_id": 1}):
+        for ln in j.get("lines", []): add(ln.get("account_id"))
+    async for j in db.dos_journal.find({"date": {"$gte": cutoff}}, {"_id": 0, "party_id": 1, "counter_party_id": 1}):
+        add(j.get("party_id")); add(j.get("counter_party_id"))
+    async for b in db.bills.find({"date": {"$gte": cutoff}}, {"_id": 0, "party_id": 1, "agent_id": 1, "buyer_id": 1}):
+        add(b.get("party_id")); add(b.get("agent_id")); add(b.get("buyer_id"))
+    async for i in db.inward.find({"date": {"$gte": cutoff}}, {"_id": 0, "party_id": 1, "cold_storage_id": 1}):
+        add(i.get("party_id")); add(i.get("cold_storage_id"))
+    skip = recent | await _settle_ids()
+    parties = await db.parties.find({"hidden": {"$ne": True}}, {"_id": 0, "id": 1, "opening_balance": 1}).to_list(50000)
+    bals = await _bulk_party_balances(parties=parties)
+    ids = [p["id"] for p in parties if p["id"] not in skip and abs(bals.get(p["id"], 0)) < 0.005]
+    acc_ids = []
+    async for a in db.accounts.find({"hidden": {"$ne": True}}, {"_id": 0, "id": 1, "opening_balance": 1}):
+        if a["id"] not in skip and abs(await _compute_account_balance(a["id"], a.get("opening_balance", 0.0))) < 0.005:
+            acc_ids.append(a["id"])
+    if not dry_run:
+        if ids: await db.parties.update_many({"id": {"$in": ids}}, {"$set": {"hidden": True}})
+        if acc_ids: await db.accounts.update_many({"id": {"$in": acc_ids}}, {"$set": {"hidden": True}})
+    return {"parties": len(ids), "accounts": len(acc_ids), "total": len(ids) + len(acc_ids), "days": days, "applied": not dry_run}
 
 @api.get("/ledgers/{lid}/usage")
 async def ledger_usage(lid: str, current=Depends(get_current_user)):
@@ -1730,12 +1760,10 @@ async def delete_group(gid: str, current=Depends(get_current_user)):
 
 # ---------- ACCOUNTS (Chart of Accounts) ----------
 @api.get("/accounts")
-async def list_accounts(group_id: Optional[str] = None, include_hidden: int = 0, current=Depends(get_current_user)):
+async def list_accounts(group_id: Optional[str] = None, current=Depends(get_current_user)):
     q = {}
     if group_id:
         q["group_id"] = group_id
-    if not include_hidden:
-        q["hidden"] = {"$ne": True}
     accounts = await db.accounts.find(q, {"_id": 0}).sort("name", 1).to_list(2000)
     # join group name + compute live balance
     group_map = {g["id"]: g for g in await db.account_groups.find({}, {"_id": 0}).to_list(500)}

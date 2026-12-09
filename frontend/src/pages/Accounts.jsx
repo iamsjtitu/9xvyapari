@@ -28,7 +28,7 @@ export default function Accounts() {
   const [search, setSearch] = useSearchParams();
 
   const load = async () => {
-    const params = `?include_hidden=1${filterGroup ? `&group_id=${filterGroup}` : ""}`;
+    const params = filterGroup ? `?group_id=${filterGroup}` : "";
     setAccounts((await api.get(`/accounts${params}`)).data);
     setLoaded(true);
   };
@@ -91,11 +91,21 @@ export default function Accounts() {
     (a.group_name || "").toLowerCase().includes(q.toLowerCase())) &&
     (hiddenFilter === "all" || (hiddenFilter === "only" ? !!a.hidden : !a.hidden))
   );
+
+  const hideZero = async () => {
+    try {
+      const { data: c } = await api.post("/ledgers/hide-zero?days=90&dry_run=true");
+      if (!c.total) { toast.info("Aisa koi khata nahi jiska balance 0 ho aur pichhle 90 din me entry na ho"); return; }
+      if (!(await confirmBox(`${c.total} khate (Party ${c.parties} + Accounts ${c.accounts}) chhupa dein? Balance 0 hai aur pichhle 90 din me koi entry nahi. Payment/Receipt me ye phir bhi dikhenge, aur "Sirf Hidden" se wapas la sakte ho.`))) return;
+      await api.post("/ledgers/hide-zero?days=90&dry_run=false");
+      toast.success(`${c.total} khate chhupa diye`); load();
+    } catch (err) { toast.error(formatApiErrorDetail(err.response?.data?.detail) || err.message); }
+  };
   const hiddenCount = accounts.filter((a) => a.hidden).length;
   const toggleHide = async (a) => {
     try {
       await api.post(`/ledgers/${a.id}/hidden`, { hidden: !a.hidden });
-      toast.success(a.hidden ? `"${a.name}" wapas dikhne laga` : `"${a.name}" chhupa diya — list/entry me nahi dikhega`);
+      toast.success(a.hidden ? `"${a.name}" wapas dikhne laga` : `"${a.name}" list se chhupa diya (payment/receipt me phir bhi dikhega)`);
       load();
     } catch (err) { toast.error(formatApiErrorDetail(err.response?.data?.detail) || err.message); }
   };
@@ -153,6 +163,7 @@ export default function Accounts() {
             <option value="all">Hidden bhi dikhao ({accounts.length})</option>
             <option value="only">Sirf Hidden ({hiddenCount})</option>
           </select>
+          <button className="btn-outline" onClick={hideZero} title="Balance 0 + 90 din se koi entry nahi — sab chhupao" data-testid="btn-hide-zero"><EyeSlash size={14} /> Zero Balance Hide</button>
         </div>
 
         <table className="dense w-full" data-testid="table-accounts">
