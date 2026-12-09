@@ -97,6 +97,7 @@ export default function RokadPanna() {
   const rangeRef = useRef("");
   rangeRef.current = `${dateFrom}|${dateTo}`;
   const load = async () => {
+    if (!dateFrom || !dateTo) return;
     const key = rangeRef.current;
     const { data } = await api.get(`/rokad?date_from=${dateFrom}&date_to=${dateTo}`);
     if (rangeRef.current === key) setEntries(data);
@@ -105,6 +106,7 @@ export default function RokadPanna() {
   // Opening / closing per cash-bank ledger from the backend (same engine as Balance Sheet → figures match)
   const [summary, setSummary] = useState(null);
   const loadSummary = () => {
+    if (!dateFrom || !dateTo) return Promise.resolve();
     const key = rangeRef.current;
     return api.get(`/rokad/accounts-summary?date_from=${dateFrom}&date_to=${dateTo}`)
       .then((r) => { if (rangeRef.current === key) setSummary(r.data); })

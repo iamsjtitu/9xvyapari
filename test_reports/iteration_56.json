@@ -1,0 +1,47 @@
+{
+  "summary": "Tested (1) new typed DateInput component across all date pages and (2) Hide-account feature (backend + UI). BLOCKER FOUND & FIXED: /app/frontend/src/components/DateInput.jsx imported itself ('import DateInput from \"./DateInput\"') -> Babel 'Identifier DateInput has already been declared' -> whole app failed to compile (red overlay, login page not rendering). Removed the self-import; app compiles. After that fix: everything requested works. Backend: 10/10 pytest pass (hide/unhide parties+accounts, lite/include_hidden filters, non-lite returns hidden flag, PUT party/account keeps hidden, 404 unknown id, 422 bad body, rokad accounts-summary drops hidden zero cash ledger with totals unchanged and keeps hidden cash ledger with activity). UI: keyboard typing '01022026' shows progressive 0/01/01-0/01-02/.../01-02-2026 (no jumps, no year 0002), page re-fetches only when the full date is typed (Rokad /rokad?date_from=2026-02-01 fired once); '010226' -> 01-02-2026 on blur/Tab; 31-02-2026 reverts on blur; partial '05-03' reverts on blur; ISO fill '2026-01-15' -> 15-01-2026; clear works; data-testid sits on the text input; calendar -picker button present. Party ledger From/As-on re-filter (opening/closing recalculated). Rokad Nayi Entry with typed 17022026 saved as ISO '2026-02-17' (verified via API). Swept /reports, /byaj-report, /income-expense, /journal, /settings, /outstanding, /opening-balance, /account-clear, /year-end, /inward, /staff/advance, /rokad, /parties/:id: all DateInputs are text inputs, keyboard typing works, no raw visible type=date left, no page errors, no 4xx/5xx. Hide UI: party-hide-<id> / btn-hide-account-<id> hide row from default list, appear in 'Hidden bhi dikhao' and 'Sirf Hidden' with HIDDEN badge, option counts correct, hidden party not in Rokad party picker, hidden party/account not in Journal filter or journal line pickers, editing+saving hidden party (remark) and hidden account (name) keeps hidden, unhide restores (and party then appears in Rokad picker). All test data (TEST_ party/account, TEST_ rokad entry, pytest ledgers) deleted by id; no hidden flags left in DB; Settings not saved.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/rokad/accounts-summary", "issue": "Frontend calls it with empty date_from when the user clears the Rokad 'From' DateInput -> 400 'Date YYYY-MM-DD format me do' and the Cash/Bank summary card silently disappears (frontend should skip the call / fallback when a date is empty)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DateInput.jsx", "issue": "FIXED by tester: file imported itself -> compile error, whole app down.", "selector": "n/a", "priority": "CRITICAL"},
+      {"component": "DateInput.jsx", "issue": "If the input is already focused (e.g. user Tabbed into it, then clicks inside) the select-all is lost and caret is placed inside the full 10-char value; maxLength=10 then blocks every new digit, so typing does nothing until the user manually selects/deletes. Suggest: when value is full and there is no selection, start a fresh value with the typed digit (or drop maxLength and keep last 8 digits).", "selector": "[data-testid=input-date-from]", "priority": "LOW"},
+      {"component": "Settings current date", "issue": "value={form.current_date || todayISO()} means clearing the field immediately re-fills today's date (cannot be blank) - probably intended, just noting.", "selector": "[data-testid=input-current-date]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Rokad From date cleared", "issue": "400 on /rokad/accounts-summary?date_from=&date_to=... (see backend minor)", "affected_selectors": ["[data-testid=input-date-from]", "[data-testid=all-accounts-summary]"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_hide_ledger_v56.py", "/app/backend/tests/manual/v56_ui_setup.py", "/app/test_reports/pytest/pytest_v56.xml"],
+  "action_items": [
+    "Keep the DateInput self-import removed (check whatever bulk script added 'import DateInput' did not touch DateInput.jsx itself again).",
+    "Rokad: skip loadSummary()/load() (or fall back) when dateFrom/dateTo is empty to avoid 400.",
+    "Optional UX: DateInput - allow overwriting a full value when focused without selection (maxLength blocks typing).",
+    "Consider: editing an OLD Rokad/Journal entry whose party/account is now hidden - pickers (/parties?lite=1, /accounts) exclude hidden, so JournalEntry jline <select> will have no matching option (visually shows first/blank option) and Rokad onChangeText party-id match fails; also 'Add as new party' with a hidden party's name returns 409 'pehle se hai' while user can't see it. Recommend including hidden ledgers that are already selected in the form (or include_hidden=1 + filter in picker except selected id)."
+  ],
+  "critical_code_review_comments": [
+    "DateInput.jsx line 3 self-import caused total build failure (fixed).",
+    "SettleToggle.jsx uses /parties?lite=1 to find 'ACCOUNT CLEAR' ledger; if a user hides that ledger, the toggle will try POST /parties 'ACCOUNT CLEAR' again -> 409 duplicate. Use include_hidden=1 there.",
+    "lib/cashAccounts.js & RokadPanna cash/bank list use lite parties/accounts -> hidden cash/bank ledgers vanish from the Cash/Bank filter even when they still have entries (summary keeps them if non-zero, but filter dropdown can't select them). Probably acceptable, but inconsistent with accounts-summary behaviour.",
+    "Added missing data-testids: journal-form-date (JournalEntry.jsx), input-bill-date (NayaBill.jsx), input-inward-filter-date & input-inward-date (Inward.jsx)."
+  ],
+  "updated_files": [
+    "/app/frontend/src/components/DateInput.jsx",
+    "/app/frontend/src/pages/JournalEntry.jsx",
+    "/app/frontend/src/pages/NayaBill.jsx",
+    "/app/frontend/src/pages/Inward.jsx",
+    "/app/backend/tests/test_hide_ledger_v56.py",
+    "/app/backend/tests/manual/v56_ui_setup.py"
+  ],
+  "success_rate": {"backend": "100% (10/10)", "frontend": "~95% (all requested flows pass after fixing the compile blocker; 1 minor 400 on cleared date, 1 minor typing UX)"},
+  "test_credentials": "admin / Vyapari@2026 (from /app/memory/test_credentials.md). bcrypt hash $2b$, HttpOnly+Secure cookies set on login.",
+  "seed_data_creation": "None left behind. Created & deleted by id: TEST_UIPARTY_B0B26, TEST_UIACC_B0B26(_E), one TEST rokad jama 11 on CASH IN HAND dated 2026-02-17 (deleted; may leave a voucher-number gap), pytest TEST_HIDE_* ledgers.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Hide feature: POST /api/ledgers/{id}/hidden; tests in test_hide_ledger_v56.py. DateInput is text input DD-MM-YYYY with data-testid on the text box and '<testid>-picker' on calendar button; type digits via keyboard.press. Staff/salary/trial-balance pages have no DateInput visible by default; bill/inward form dates only inside forms. Accounts collection has only ~2 docs; most ledgers live in parties."
+}

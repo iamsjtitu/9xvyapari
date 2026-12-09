@@ -524,7 +524,7 @@ export default function NayaBill() {
               <div className="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
                 <div>
                   <label className="lbl">E.Date</label>
-                  <DateInput className="input-dense" value={form.date}
+                  <DateInput className="input-dense" value={form.date} data-testid="input-bill-date"
                     onChange={(e) => setForm({ ...form, date: e.target.value })} />
                 </div>
                 <div>

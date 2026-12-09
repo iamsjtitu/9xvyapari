@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarBlank } from "@phosphor-icons/react";
-import DateInput from "./DateInput";
 
 const toDisp = (iso) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
@@ -58,7 +57,9 @@ export default function DateInput({
   const onType = (e) => {
     const raw = e.target.value;
     if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) { const iso = parseText(raw); if (iso) { setTxt(toDisp(iso)); emit(iso); } return; }
-    const f = fmtDigits(raw.replace(/\D/g, ""));
+    let dg = raw.replace(/\D/g, "");
+    if (dg.length > 8) dg = dg.slice(-1);
+    const f = fmtDigits(dg);
     setTxt(f);
     if (f === "") { if (value) emit(""); return; }
     if (f.length === 10) { const iso = parseText(f); if (iso && iso !== value) emit(iso); }
@@ -81,7 +82,7 @@ export default function DateInput({
   return (
     <span className={`relative ${fixedW ? "inline-block" : "block"}`} style={style}>
       <input
-        type="text" inputMode="numeric" autoComplete="off" maxLength={10}
+        type="text" inputMode="numeric" autoComplete="off"
         className={className} style={{ paddingRight: 28 }}
         value={txt} placeholder={placeholder} required={required} disabled={disabled}
         onChange={onType}

@@ -143,7 +143,7 @@ export default function Inward() {
           }]} />
           <div>
             <label className="lbl">Date (filter)</label>
-            <DateInput className="input-dense" value={date}
+            <DateInput className="input-dense" value={date} data-testid="input-inward-filter-date"
               onChange={(e) => setDate(e.target.value)} />
           </div>
           <button className="btn-primary" onClick={() => {
@@ -231,7 +231,7 @@ export default function Inward() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <label className="lbl">Date *</label>
-                <DateInput required className="input-dense" value={form.date}
+                <DateInput required className="input-dense" value={form.date} data-testid="input-inward-date"
                   onChange={(e) => setForm({ ...form, date: e.target.value })} />
               </div>
               <div>

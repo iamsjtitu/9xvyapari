@@ -284,7 +284,7 @@ export default function JournalEntry() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <div>
                 <label className="lbl">Date</label>
-                <DateInput className="input-dense" value={form.date}
+                <DateInput className="input-dense" value={form.date} data-testid="journal-form-date"
                   onChange={(e) => setForm({ ...form, date: e.target.value })} />
               </div>
               <div className="md:col-span-2">
