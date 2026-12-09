@@ -1563,8 +1563,8 @@ async def rokad_accounts_summary(date_from: str, date_to: str, current=Depends(g
             else:
                 kharch += r["amount"]
         other = round(closing - opening - jama + kharch, 2)  # journal / DOS entries touching this ledger
-        if led.get("hidden") and not any(abs(v) > 0.004 for v in (opening, closing, jama, kharch, other)):
-            continue                                              # hidden + nothing to show → keep summary clean (totals unaffected)
+        if led.get("hidden"):
+            continue                                              # hidden cash/bank ledgers are left out of this summary (and its totals)
         rows.append({**led, "opening": opening, "jama": round(jama, 2), "kharch": round(kharch, 2), "other": other, "closing": closing})
     total = {k: round(sum(r[k] for r in rows), 2) for k in ("opening", "jama", "kharch", "other", "closing")}
     return {"date_from": date_from, "date_to": date_to, "rows": rows, "total": total}

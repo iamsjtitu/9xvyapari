@@ -57,12 +57,19 @@ export default function DateInput({
   const onType = (e) => {
     const raw = e.target.value;
     if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) { const iso = parseText(raw); if (iso) { setTxt(toDisp(iso)); emit(iso); } return; }
-    let dg = raw.replace(/\D/g, "");
-    if (dg.length > 8) dg = dg.slice(-1);
-    const f = fmtDigits(dg);
+    const parts = raw.split("-");
+    let f;
+    if (parts.length === 3) {   // both dashes present → edit segment-wise so a backspace never shifts digits into the next part
+      const [d, m, y] = parts.map((x) => x.replace(/\D/g, ""));
+      f = `${d.slice(0, 2)}-${m.slice(0, 2)}-${y.slice(0, 4)}`;
+    } else {
+      let dg = raw.replace(/\D/g, "");
+      if (dg.length > 8) dg = dg.slice(-1);
+      f = fmtDigits(dg);
+    }
     setTxt(f);
-    if (f === "") { if (value) emit(""); return; }
-    if (f.length === 10) { const iso = parseText(f); if (iso && iso !== value) emit(iso); }
+    if (f === "" || f === "--") { setTxt(""); if (value) emit(""); return; }
+    if (/^\d{2}-\d{2}-\d{4}$/.test(f)) { const iso = parseText(f); if (iso && iso !== value) emit(iso); }
   };
 
   const commit = () => {
@@ -83,7 +90,7 @@ export default function DateInput({
     <span className={`relative ${fixedW ? "inline-block" : "block"}`} style={style}>
       <input
         type="text" inputMode="numeric" autoComplete="off"
-        className={className} style={{ paddingRight: 28 }}
+        className={className} style={{ paddingRight: 28, minWidth: 118 }}
         value={txt} placeholder={placeholder} required={required} disabled={disabled}
         onChange={onType}
         onFocus={(e) => { setFocus(true); e.target.select(); }}
